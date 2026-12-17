@@ -6,6 +6,7 @@ import { HiOutlineArrowLeft, HiOutlineArrowRight, HiOutlineExternalLink } from "
 import { Button, Card, PageHeader, Spinner, api, useToast } from "./ui";
 import { FieldsForm } from "./fields";
 import { STORY_SECTIONS } from "./storySections";
+import { cleanStory } from "./editorConfig";
 import type { Story } from "@/lib/types";
 
 /** Edits one sub-section of the story page. Saving sends the whole story, so nothing else is lost. */
@@ -29,19 +30,7 @@ export default function StoryEditor({ slug }: { slug: string }) {
     if (!story) return;
     setSaving(true);
     try {
-      const filled = (v: unknown) => (typeof v === "string" ? v.trim() !== "" : Array.isArray(v) && v.length > 0);
-      const nonEmpty = <T extends object>(list: T[]) => list.filter((x) => Object.values(x).some(filled));
-      const cleaned = {
-        ...story,
-        spotlights: nonEmpty(story.spotlights ?? []),
-        chapters: nonEmpty(story.chapters),
-        education: nonEmpty(story.education),
-        passions: nonEmpty(story.passions),
-        goals: nonEmpty(story.goals),
-        gallery: story.gallery.filter((g) => g.image),
-        funFacts: story.funFacts.map((f) => f.trim()).filter(Boolean),
-      };
-      setStory(await api<Story>("/api/admin/story", { method: "PUT", json: cleaned }));
+      setStory(await api<Story>("/api/admin/story", { method: "PUT", json: cleanStory(story) }));
       toast(`${section.label} saved — your story page is updated`);
     } catch (e) {
       toast((e as Error).message, "error");

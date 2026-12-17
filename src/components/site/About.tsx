@@ -19,7 +19,7 @@ export default function About({ profile, storyLabel }: { profile: Profile; story
         <SectionHeading index="01" eyebrow="Player profile" title={profile.aboutHeading || "About me"} />
 
         <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-          <Reveal className="chalk-card seam p-7 sm:p-10">
+          <Reveal aos="fade-right" className="chalk-card seam p-7 sm:p-10">
             <div className="flex items-center justify-between">
               <span className="cond text-xs text-ball">Player profile</span>
               <span className="cond text-xs text-pitch-900/50">Est. in the nets</span>
@@ -59,7 +59,7 @@ export default function About({ profile, storyLabel }: { profile: Profile; story
           </Reveal>
 
           {profile.stats.length > 0 && (
-            <Reveal delay={0.15} className="board dotmatrix self-start p-6">
+            <Reveal aos="fade-left" delay={0.15} className="board dotmatrix self-start p-6">
               <p className="cond text-xs text-amber">Career stats</p>
               <div className="mt-5 grid gap-3">
                 {profile.stats.map((stat, i) => (

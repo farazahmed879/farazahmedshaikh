@@ -25,6 +25,8 @@ import {
   HiOutlinePhotograph,
   HiOutlineShare,
   HiOutlineX,
+  HiOutlineColorSwatch,
+  HiOutlineTemplate,
 } from "react-icons/hi";
 import { CricketBall } from "@/components/site/cricket";
 import { STORY_SECTIONS } from "./storySections";
@@ -57,6 +59,10 @@ const groups: { title: string; site?: string; links: NavLink[] }[] = [
     title: "Story page",
     site: "/career",
     links: STORY_SECTIONS.map((s) => ({ href: `/admin/career/${s.slug}`, label: s.label, Icon: STORY_ICONS[s.slug] ?? HiOutlineStar })),
+  },
+  {
+    title: "Whole site",
+    links: [{ href: "/admin/appearance", label: "Appearance & motion", Icon: HiOutlineColorSwatch }],
   },
   {
     title: "Inbox & account",
@@ -108,7 +114,10 @@ export default function Sidebar({ username }: { username: string }) {
       </div>
 
       <div className="-mx-1 flex-1 space-y-6 overflow-y-auto px-1 pb-4">
-        <ul>{item({ href: "/admin", label: "Dashboard", Icon: HiOutlineViewGrid }, true)}</ul>
+        <ul className="space-y-0.5">
+          {item({ href: "/admin", label: "Dashboard", Icon: HiOutlineViewGrid }, true)}
+          {item({ href: "/admin/builder", label: "Site builder", Icon: HiOutlineTemplate })}
+        </ul>
 
         {groups.map((g) => (
           <div key={g.title}>

@@ -6,10 +6,10 @@ import { AnimatePresence, m as motion } from "framer-motion";
 import type { StorySpotlight } from "@/lib/types";
 import SectionHeading from "@/components/site/SectionHeading";
 import { kit } from "@/components/site/palette";
+import { useSiteSettings } from "@/components/site/SiteSettings";
 import Highlight from "./Highlight";
 
 const ease = [0.22, 1, 0.36, 1] as const;
-const QUOTE_MS = 6500;
 
 const lines = (text: string) =>
   (text || "")
@@ -57,10 +57,8 @@ function Spotlight({ item, index }: { item: StorySpotlight; index: number }) {
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 70 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.9, ease }}
+      data-aos={flip ? "fade-left" : "fade-right"}
+      data-aos-duration="1000"
       whileHover="hover"
       className="relative overflow-hidden rounded-[2.25rem] border-[3px] border-pitch-950 text-pitch-950 shadow-[12px_12px_0_rgba(0,0,0,0.5)]"
       style={{ background: kit(index) }}
@@ -80,7 +78,7 @@ function Spotlight({ item, index }: { item: StorySpotlight; index: number }) {
             <motion.span
               variants={{ hover: { rotate: [0, -10, 10, -4, 0] } }}
               transition={{ duration: 0.6 }}
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-pitch-950 bg-chalk text-3xl shadow-[3px_3px_0_#03140d] sm:h-16 sm:w-16 sm:text-4xl"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-pitch-950 bg-chalk text-3xl shadow-[3px_3px_0_var(--color-pitch-950)] sm:h-16 sm:w-16 sm:text-4xl"
             >
               {item.emoji}
             </motion.span>
@@ -139,12 +137,13 @@ function QuoteBoard({ quotes, compact = false }: { quotes: { text: string; autho
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const many = quotes.length > 1;
+  const quoteMs = useSiteSettings().quoteSeconds * 1000;
 
   useEffect(() => {
     if (!many || paused) return;
-    const t = setInterval(() => setActive((a) => (a + 1) % quotes.length), QUOTE_MS);
+    const t = setInterval(() => setActive((a) => (a + 1) % quotes.length), quoteMs);
     return () => clearInterval(t);
-  }, [many, paused, quotes.length]);
+  }, [many, paused, quotes.length, quoteMs]);
 
   const q = quotes[Math.min(active, quotes.length - 1)];
 
@@ -202,12 +201,13 @@ function PhotoReel({ photos, title }: { photos: string[]; title: string }) {
   const [paused, setPaused] = useState(false);
   const many = photos.length > 1;
   const go = (step: number) => setState(([a]) => [(a + step + photos.length) % photos.length, step]);
+  const reelMs = useSiteSettings().reelSeconds * 1000;
 
   useEffect(() => {
     if (!many || paused) return;
-    const t = setInterval(() => setState(([a]) => [(a + 1) % photos.length, 1]), 4500);
+    const t = setInterval(() => setState(([a]) => [(a + 1) % photos.length, 1]), reelMs);
     return () => clearInterval(t);
-  }, [many, paused, photos.length]);
+  }, [many, paused, photos.length, reelMs]);
 
   const i = Math.min(active, photos.length - 1);
 

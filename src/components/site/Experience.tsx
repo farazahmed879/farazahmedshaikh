@@ -44,12 +44,11 @@ export default function ExperienceSection({ items }: { items: Experience[] }) {
               const current = isCurrent(item.period);
               const expanded = open === i;
               return (
-                <motion.li
+                <li
                   key={item.id ?? i}
-                  initial={{ opacity: 0, x: -30 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, margin: "-60px" }}
-                  transition={{ duration: 0.5, delay: i * 0.07 }}
+                  data-item={item.id}
+                  data-aos="fade-right"
+                  data-aos-delay={i * 80}
                   className="border-b border-[#1f2a24] last:border-0"
                 >
                   <button
@@ -114,7 +113,7 @@ export default function ExperienceSection({ items }: { items: Experience[] }) {
                       </motion.div>
                     )}
                   </AnimatePresence>
-                </motion.li>
+                </li>
               );
             })}
           </ul>

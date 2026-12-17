@@ -36,7 +36,7 @@ export default function GithubRepos({ repos, username }: { repos: GithubRepo[]; 
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {repos.map((repo, i) => (
-            <Reveal key={repo.id} delay={(i % 3) * 0.08}>
+            <Reveal key={repo.id} aos="flip-up" delay={(i % 3) * 0.1}>
               <a
                 href={repo.html_url}
                 target="_blank"

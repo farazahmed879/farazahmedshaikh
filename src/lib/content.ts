@@ -1,6 +1,7 @@
 import "server-only";
 import { connectDB, isDbConfigured } from "./db";
-import { ExperienceModel, ProfileModel, ProjectModel, SkillCategoryModel, StoryModel, serialize } from "./models";
+import { ExperienceModel, ProfileModel, ProjectModel, SettingsModel, SkillCategoryModel, StoryModel, serialize } from "./models";
+import { defaultSettings, sanitizeSettings, type SiteSettings } from "./settings";
 import { defaultContent, defaultExperiences, defaultProfile, defaultProjects, defaultSkills, defaultStory } from "./defaults";
 import type { Experience, Profile, Project, SiteContent, SkillCategory, Story } from "./types";
 
@@ -51,6 +52,18 @@ export async function getStory(): Promise<Story> {
   } catch (err) {
     console.error("[content] Falling back to default story:", (err as Error).message);
     return defaultStory;
+  }
+}
+
+/** Look & motion settings for the public pages (defaults until saved in the admin panel). */
+export async function getSettings(): Promise<SiteSettings> {
+  if (!isDbConfigured()) return defaultSettings;
+  try {
+    await connectDB();
+    return sanitizeSettings(await SettingsModel.findOne().lean());
+  } catch (err) {
+    console.error("[content] Falling back to default settings:", (err as Error).message);
+    return defaultSettings;
   }
 }
 

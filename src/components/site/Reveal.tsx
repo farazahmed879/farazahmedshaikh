@@ -1,26 +1,19 @@
-"use client";
-
-import { m as motion, type Variants } from "framer-motion";
+import type { Variants } from "framer-motion";
 
 type Props = {
   children: React.ReactNode;
   className?: string;
+  /** Seconds before the animation starts (kept from the old API). */
   delay?: number;
-  y?: number;
+  /** Any AOS animation name, e.g. "fade-up", "fade-right", "flip-left", "zoom-in". */
+  aos?: string;
   as?: "div" | "li" | "section" | "article";
 };
 
-/** Fades and lifts its children into view once, when scrolled into the viewport. */
-export default function Reveal({ children, className, delay = 0, y = 28, as = "div" }: Props) {
-  const Tag = motion[as];
+/** Animates its children into view once, when scrolled into the viewport — powered by AOS (see AosInit). */
+export default function Reveal({ children, className, delay = 0, aos = "fade-up", as: Tag = "div" }: Props) {
   return (
-    <Tag
-      className={className}
-      initial={{ opacity: 0, y, filter: "blur(6px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <Tag className={className} data-aos={aos} data-aos-delay={delay ? Math.round(delay * 1000) : undefined}>
       {children}
     </Tag>
   );

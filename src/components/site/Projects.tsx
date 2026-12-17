@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { m as motion } from "framer-motion";
 import Image from "next/image";
 import { FaGithub } from "react-icons/fa6";
 import type { Project } from "@/lib/types";
@@ -43,7 +42,7 @@ export default function Projects({ items }: { items: Project[] }) {
                 key={f}
                 onClick={() => setFilter(f)}
                 className={`cond rounded-full border-2 px-4 py-2 text-xs transition-all ${
-                  filter === f ? "-rotate-2 border-pitch-950 bg-amber text-pitch-950 shadow-[3px_3px_0_#03140d]" : "border-chalk/25 text-chalk/70 hover:border-chalk/60 hover:text-chalk"
+                  filter === f ? "-rotate-2 border-pitch-950 bg-amber text-pitch-950 shadow-[3px_3px_0_var(--color-pitch-950)]" : "border-chalk/25 text-chalk/70 hover:border-chalk/60 hover:text-chalk"
                 }`}
               >
                 {f}
@@ -54,15 +53,9 @@ export default function Projects({ items }: { items: Project[] }) {
 
         <div key={filter} className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
           {shown.map((project, i) => (
-              <motion.div
-                key={project.id ?? project.name}
-                initial={{ opacity: 0, y: 50, rotate: i % 2 ? 3 : -3 }}
-                whileInView={{ opacity: 1, y: 0, rotate: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.6, delay: (i % 3) * 0.08, ease: [0.22, 1, 0.36, 1] }}
-              >
+              <div key={project.id ?? project.name} data-item={project.id} data-aos={i % 2 ? "flip-right" : "flip-left"} data-aos-delay={(i % 3) * 100}>
                 <Ticket project={project} index={items.indexOf(project)} />
-              </motion.div>
+              </div>
           ))}
         </div>
         {showMore}

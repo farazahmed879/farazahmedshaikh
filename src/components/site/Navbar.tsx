@@ -58,7 +58,7 @@ export default function Navbar({
 
   return (
     <>
-      <div ref={progressRef} style={{ transform: "scaleX(0)" }} className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-amber shadow-[0_0_12px_#ffb020] transition-transform duration-150 ease-out" />
+      <div ref={progressRef} style={{ transform: "scaleX(0)" }} className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-amber shadow-[0_0_12px_var(--color-amber)] transition-transform duration-150 ease-out" />
       <motion.header
         initial={{ y: -90 }}
         animate={{ y: 0 }}
@@ -91,7 +91,7 @@ export default function Navbar({
                 </a>
                 <span
                   aria-hidden
-                  className={`absolute inset-x-3 -bottom-0.5 h-[3px] origin-center rounded-full bg-amber shadow-[0_0_10px_#ffb020] transition-transform duration-300 ${
+                  className={`absolute inset-x-3 -bottom-0.5 h-[3px] origin-center rounded-full bg-amber shadow-[0_0_10px_var(--color-amber)] transition-transform duration-300 ${
                     active === link.id ? "scale-x-100" : "scale-x-0"
                   }`}
                 />

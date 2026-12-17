@@ -136,6 +136,29 @@ const AdminUserSchema = new Schema(
     tokenVersion: { type: Number, default: 0 },
     // True while the auto-created admin/admin credentials are still in use.
     isDefault: { type: Boolean, default: false },
+    // Where password-reset links are sent (falls back to the public profile email when empty).
+    email: { type: String, default: "", trim: true, lowercase: true, maxlength: 200 },
+    // One active "forgot password" link: only a SHA-256 hash of its token is stored, plus when it expires.
+    resetTokenHash: { type: String, default: "" },
+    resetTokenExpires: { type: Date, default: null },
+  },
+  opts
+);
+
+// One document holding the site's look & motion settings (see src/lib/settings.ts); validated before saving.
+const SettingsSchema = new Schema(
+  {
+    theme: String,
+    accent: String,
+    photoSeconds: Number,
+    reelSeconds: Number,
+    quoteSeconds: Number,
+    tickerSeconds: Number,
+    typingMs: Number,
+    scrollAnimations: Boolean,
+    scrollMs: Number,
+    batCursor: Boolean,
+    backgroundMotion: Boolean,
   },
   opts
 );
@@ -155,6 +178,7 @@ export const MessageModel = model("Message", MessageSchema);
 export const MediaModel = model("Media", MediaSchema);
 export const AdminUserModel = model("AdminUser", AdminUserSchema);
 export const StoryModel = model("Story", StorySchema);
+export const SettingsModel = model("Settings", SettingsSchema);
 
 /** Ordered collections editable from the admin panel. */
 export const collections = {

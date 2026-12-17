@@ -21,6 +21,8 @@ npm run dev                  # http://localhost:3000  ·  admin: http://localhos
 
 On first run an admin account is created in MongoDB with username **`admin`** and password **`admin`**. Sign in at `/admin` and change it right away under **Account & password** — the panel shows a warning until you do. Changing the login signs out all other sessions.
 
+Forgot the password? Use **Forgot password?** on the sign-in page: a one-time link (valid 30 minutes) is emailed to the recovery email set under Account & password, or to the public profile email if none is set. This needs the `SMTP_*` settings below.
+
 ### Environment variables
 
 | Variable | Purpose |
@@ -29,6 +31,8 @@ On first run an admin account is created in MongoDB with username **`admin`** an
 | `AUTH_SECRET` | Random string (32+ chars) used to sign the session cookie |
 | `NEXT_PUBLIC_SITE_URL` | Public URL of the site, used for SEO metadata |
 | `GITHUB_TOKEN` *(optional)* | Raises the GitHub API rate limit for the repos section |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` *(optional)* | Outgoing email for "Forgot password" links and contact-form notifications (any SMTP service; for Gmail use an [App Password](https://myaccount.google.com/apppasswords)) |
+| `MAIL_FROM` *(optional)* | Sender shown on those emails, e.g. `Portfolio <you@gmail.com>` (defaults to `SMTP_USER`) |
 
 ## Project structure
 

@@ -42,6 +42,17 @@ export default async function Dashboard() {
         </Card>
       )}
 
+      <Link
+        href="/admin/builder"
+        className="group mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber/30 bg-gradient-to-r from-amber/15 via-amber/5 to-transparent p-5 transition hover:border-amber/60"
+      >
+        <div>
+          <p className="font-display text-xl font-bold tracking-wide uppercase">Site builder</p>
+          <p className="mt-1 text-sm text-white/55">Edit your pages beside a live preview: pick a section, change it, save. Colours, speeds and effects are under Page → Style.</p>
+        </div>
+        <span className="rounded-xl bg-amber px-4 py-2 text-sm font-semibold text-[#03140d] transition group-hover:brightness-105">Open builder →</span>
+      </Link>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
           <Link key={s.label} href={s.href} className="group rounded-2xl border border-white/[0.07] bg-gradient-to-br from-white/[0.05] to-transparent p-5 transition hover:border-amber/40">

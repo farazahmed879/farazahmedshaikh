@@ -30,17 +30,20 @@ export type Field =
 /** Renders a grid of form fields bound to a plain object. */
 export function FieldsForm({ fields, value, onChange }: { fields: Field[]; value: any; onChange: (v: any) => void }) {
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      {fields.map((f) => {
-        const full = f.full ?? ["textarea", "image", "images", "file", "tags", "lines", "skills", "socials", "stats", "toggles", "list"].includes(f.type);
-        return (
-          <div key={f.name} className={full ? "sm:col-span-2" : ""}>
-            {f.type !== "boolean" && <label className="mb-1.5 block text-sm font-medium text-white/70">{f.label}</label>}
-            <FieldInput field={f} value={value?.[f.name]} onChange={(v) => onChange({ ...value, [f.name]: v })} />
-            {f.help && <p className="mt-1.5 text-xs text-white/40">{f.help}</p>}
-          </div>
-        );
-      })}
+    // Columns follow the form's own width (container queries), so it also fits the narrow builder inspector.
+    <div className="@container">
+      <div className="grid gap-5 @lg:grid-cols-2">
+        {fields.map((f) => {
+          const full = f.full ?? ["textarea", "image", "images", "file", "tags", "lines", "skills", "socials", "stats", "toggles", "list"].includes(f.type);
+          return (
+            <div key={f.name} data-field={f.name} className={`scroll-mt-4 rounded-xl transition-shadow ${full ? "@lg:col-span-2" : ""}`}>
+              {f.type !== "boolean" && <label className="mb-1.5 block text-sm font-medium text-white/70">{f.label}</label>}
+              <FieldInput field={f} value={value?.[f.name]} onChange={(v) => onChange({ ...value, [f.name]: v })} />
+              {f.help && <p className="mt-1.5 text-xs text-white/40">{f.help}</p>}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -103,7 +106,7 @@ function FieldInput({ field, value, onChange }: { field: Field; value: any; onCh
       return <ListInput field={field} value={value ?? []} onChange={onChange} />;
     case "toggles":
       return (
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 @lg:grid-cols-3">
           {field.options.map((o) => (
             <Toggle key={o.key} label={o.label} checked={Boolean(value?.[o.key])} onChange={(v) => onChange({ ...value, [o.key]: v })} />
           ))}
@@ -148,9 +151,9 @@ function ListInput({
               </IconBtn>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-[repeat(4,minmax(0,1fr))]">
+          <div className="grid gap-3 @lg:grid-cols-[repeat(4,minmax(0,1fr))]">
             {field.itemFields.map((f) => (
-              <label key={f.name} className={`block ${f.narrow ? "" : f.type === "text" ? "sm:col-span-3" : "sm:col-span-4"}`}>
+              <label key={f.name} className={`block ${f.narrow ? "" : f.type === "text" ? "@lg:col-span-3" : "@lg:col-span-4"}`}>
                 <span className="mb-1 block text-xs text-white/50">{f.label}</span>
                 {f.type === "textarea" ? (
                   <textarea
@@ -306,7 +309,7 @@ function ImagesInput({ value, onChange, max }: { value: string[]; onChange: (v: 
   return (
     <div className="space-y-3">
       {value.length > 0 && (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-3 gap-2 @lg:grid-cols-5">
           {value.map((url, i) => (
             <div key={url + i} className="group relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -404,8 +407,8 @@ function RowList<T>({
   return (
     <div className="space-y-2">
       {items.map((item, i) => (
-        <div key={i} className="flex flex-col gap-2 rounded-xl border border-white/[0.05] p-2 sm:flex-row sm:items-center sm:border-0 sm:p-0">
-          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">{render(item, (patch) => onChange(items.map((x, k) => (k === i ? { ...x, ...patch } : x))))}</div>
+        <div key={i} className="flex flex-col gap-2 rounded-xl border border-white/[0.05] p-2 @lg:flex-row @lg:items-center @lg:border-0 @lg:p-0">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 @lg:flex-row @lg:items-center">{render(item, (patch) => onChange(items.map((x, k) => (k === i ? { ...x, ...patch } : x))))}</div>
           <div className="flex shrink-0 justify-end gap-1">
             <IconBtn onClick={() => move(i, -1)} label="Move up">↑</IconBtn>
             <IconBtn onClick={() => move(i, 1)} label="Move down">↓</IconBtn>
@@ -454,7 +457,7 @@ function SkillsInput({ value, onChange }: { value: { name: string; level: number
             max={100}
             value={s.level}
             onChange={(e) => update({ level: Number(e.target.value) })}
-            className="w-full accent-[#ffb020] sm:w-32"
+            className="w-full accent-[#ffb020] @lg:w-32"
           />
           <span className="w-10 text-right text-xs text-white/50 tabular-nums">{s.level}%</span>
         </>
@@ -472,7 +475,7 @@ function SocialsInput({ value, onChange }: { value: { platform: string; url: str
       addLabel="Add social link"
       render={(s, update) => (
         <>
-          <select className={`${inputCls} sm:w-44 sm:shrink-0`} value={s.platform} onChange={(e) => update({ platform: e.target.value })}>
+          <select className={`${inputCls} @lg:w-44 @lg:shrink-0`} value={s.platform} onChange={(e) => update({ platform: e.target.value })}>
             {Object.entries(SOCIAL_PLATFORMS).map(([key, { label }]) => (
               <option key={key} value={key} className="bg-[#05170f]">
                 {label}
@@ -495,7 +498,7 @@ function StatsInput({ value, onChange }: { value: { label: string; value: string
       addLabel="Add stat"
       render={(s, update) => (
         <>
-          <input className={`${inputCls} sm:w-28 sm:shrink-0`} value={s.value} placeholder="9+" onChange={(e) => update({ value: e.target.value })} />
+          <input className={`${inputCls} @lg:w-28 @lg:shrink-0`} value={s.value} placeholder="9+" onChange={(e) => update({ value: e.target.value })} />
           <input className={inputCls} value={s.label} placeholder="Years of experience" onChange={(e) => update({ label: e.target.value })} />
         </>
       )}

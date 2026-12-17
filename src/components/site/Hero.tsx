@@ -54,7 +54,7 @@ export default function Hero({ profile }: { profile: Profile }) {
                   initial={{ opacity: 0, x: 30 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.55, duration: 0.8, ease }}
-                  className="block text-5xl text-transparent [-webkit-text-stroke:2px_#ffb020] sm:text-6xl lg:text-7xl"
+                  className="block text-5xl text-transparent [-webkit-text-stroke:2px_var(--color-amber)] sm:text-6xl lg:text-7xl"
                 >
                   {last}
                 </motion.span>

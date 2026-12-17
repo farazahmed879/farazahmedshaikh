@@ -15,7 +15,7 @@ export default function SectionHeading({
   align?: "left" | "center";
 }) {
   return (
-    <Reveal className={`mb-14 max-w-3xl ${align === "center" ? "mx-auto text-center" : ""}`}>
+    <Reveal aos={align === "center" ? "zoom-in-up" : "fade-right"} className={`mb-14 max-w-3xl ${align === "center" ? "mx-auto text-center" : ""}`}>
       <div className={`flex items-center gap-3 ${align === "center" ? "justify-center" : ""}`}>
         {index && <span className="led rounded-md border border-amber/30 bg-black/40 px-2 py-0.5 text-sm">OVER {index}</span>}
         <span className="cond text-xs text-lime">{eyebrow}</span>

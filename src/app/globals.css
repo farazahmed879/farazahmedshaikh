@@ -26,7 +26,7 @@
   --color-violet: #a78bfa;
   --color-muted: #a9bfb2;
 
-  --animate-marquee: marquee 38s linear infinite;
+  --animate-marquee: marquee var(--ticker-seconds, 38s) linear infinite;
   --animate-marquee-rev: marquee 44s linear infinite reverse;
   --animate-sway: sway 9s ease-in-out infinite alternate;
   --animate-flash: flash 7s ease-out infinite;

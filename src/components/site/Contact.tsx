@@ -55,7 +55,7 @@ export default function Contact({ profile }: { profile: Profile }) {
         />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-          <Reveal className="space-y-4">
+          <Reveal aos="fade-right" className="space-y-4">
             {profile.email && (
               <a href={`mailto:${profile.email}`} className="board group flex items-center gap-4 p-5 transition-transform hover:-translate-y-1">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber text-pitch-950">
@@ -84,7 +84,7 @@ export default function Contact({ profile }: { profile: Profile }) {
             </div>
           </Reveal>
 
-          <Reveal delay={0.1} className="chalk-card seam relative overflow-hidden p-7 sm:p-10">
+          <Reveal aos="fade-left" delay={0.1} className="chalk-card seam relative overflow-hidden p-7 sm:p-10">
             <div className="pointer-events-none absolute -right-2 -bottom-2 opacity-90">
               <Stumps out={status === "sent"} className="h-32 w-24" />
             </div>

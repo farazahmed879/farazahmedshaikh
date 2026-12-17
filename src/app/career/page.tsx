@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSiteContent, getStory } from "@/lib/content";
+import { getSettings, getSiteContent, getStory } from "@/lib/content";
 import Background from "@/components/site/Background";
 import BallCursor from "@/components/site/BallCursor";
 import Navbar from "@/components/site/Navbar";
@@ -9,6 +9,9 @@ import StoryHero from "@/components/career/StoryHero";
 import Spotlights from "@/components/career/Spotlights";
 import { Chapters, Connect, Dream, Education, Gallery, Goals, Passions } from "@/components/career/StorySections";
 import MotionProvider from "@/components/site/MotionProvider";
+import AosInit from "@/components/site/AosInit";
+import { SiteSettingsProvider } from "@/components/site/SiteSettings";
+import { settingsCss } from "@/lib/settings";
 
 export const revalidate = 60;
 
@@ -21,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CareerPage() {
-  const [story, { profile }] = await Promise.all([getStory(), getSiteContent()]);
+  const [story, { profile }, settings] = await Promise.all([getStory(), getSiteContent(), getSettings()]);
   if (!story.enabled) notFound();
 
   const links = [
@@ -35,24 +38,28 @@ export default async function CareerPage() {
   ].filter(Boolean) as { id: string; label: string; href?: string }[];
 
   return (
-    <MotionProvider>
-      <div className="bat-cursor relative min-h-screen overflow-x-clip">
-        <Background />
-        <BallCursor />
-        <Navbar brand={profile.shortName || profile.name} brandHref="/" links={links} resumeUrl={profile.resumeUrl} />
-        <main className="relative z-10">
-          <StoryHero story={story} profile={profile} />
-          {story.spotlights?.length > 0 && <Spotlights items={story.spotlights} />}
-          {story.chapters.length > 0 && <Chapters story={story} />}
-          {story.education.length > 0 && <Education story={story} />}
-          {story.passions.length > 0 && <Passions story={story} />}
-          {story.goals.length > 0 && <Goals story={story} />}
-          {story.dreamTitle && <Dream story={story} />}
-          <Gallery story={story} />
-          <Connect story={story} profile={profile} />
-        </main>
-        <Footer profile={profile} />
-      </div>
-    </MotionProvider>
+    <SiteSettingsProvider settings={settings}>
+      <MotionProvider>
+        <style>{settingsCss(settings)}</style>
+        <div className={`${settings.batCursor ? "bat-cursor " : ""}relative min-h-screen overflow-x-clip`}>
+          <Background animated={settings.backgroundMotion} />
+          <BallCursor />
+          <AosInit />
+          <Navbar brand={profile.shortName || profile.name} brandHref="/" links={links} resumeUrl={profile.resumeUrl} />
+          <main className="relative z-10">
+            <StoryHero story={story} profile={profile} />
+            {story.spotlights?.length > 0 && <Spotlights items={story.spotlights} />}
+            {story.chapters.length > 0 && <Chapters story={story} />}
+            {story.education.length > 0 && <Education story={story} />}
+            {story.passions.length > 0 && <Passions story={story} />}
+            {story.goals.length > 0 && <Goals story={story} />}
+            {story.dreamTitle && <Dream story={story} />}
+            <Gallery story={story} />
+            <Connect story={story} profile={profile} />
+          </main>
+          <Footer profile={profile} />
+        </div>
+      </MotionProvider>
+    </SiteSettingsProvider>
   );
 }

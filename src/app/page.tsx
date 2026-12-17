@@ -1,4 +1,4 @@
-import { getSiteContent, getStory } from "@/lib/content";
+import { getSettings, getSiteContent, getStory } from "@/lib/content";
 import { getGithubRepos } from "@/lib/github";
 import Background from "@/components/site/Background";
 import BallCursor from "@/components/site/BallCursor";
@@ -13,12 +13,15 @@ import Skills from "@/components/site/Skills";
 import Contact from "@/components/site/Contact";
 import Footer from "@/components/site/Footer";
 import MotionProvider from "@/components/site/MotionProvider";
+import AosInit from "@/components/site/AosInit";
+import { SiteSettingsProvider } from "@/components/site/SiteSettings";
+import { settingsCss } from "@/lib/settings";
 
 // Re-generated in the background at most once a minute, and immediately after admin edits.
 export const revalidate = 60;
 
 export default async function Home() {
-  const [{ profile, experiences, projects, skills }, story] = await Promise.all([getSiteContent(), getStory()]);
+  const [{ profile, experiences, projects, skills }, story, settings] = await Promise.all([getSiteContent(), getStory(), getSettings()]);
   const { sections } = profile;
   const repos = sections.github ? await getGithubRepos(profile.githubUsername, profile.githubRepoCount) : [];
 
@@ -41,23 +44,27 @@ export default async function Home() {
   const tape = [...profile.roles, ...skills.flatMap((c) => c.skills.filter((s) => s.level >= 85).map((s) => s.name))];
 
   return (
-    <MotionProvider>
-      <div className="bat-cursor relative min-h-screen overflow-x-clip">
-        <Background />
-        <BallCursor />
-        <Navbar brand={profile.shortName || profile.name} links={nav} resumeUrl={profile.resumeUrl} />
-        <main className="relative z-10">
-          <Hero profile={profile} />
-          <Ticker items={ticker} secondary={tape} />
-          {sections.about && <About profile={profile} storyLabel={story.enabled ? story.navLabel || "My Story" : ""} />}
-          {sections.experience && experiences.length > 0 && <ExperienceSection items={experiences} />}
-          {sections.projects && projects.length > 0 && <Projects items={projects} />}
-          {sections.skills && skills.length > 0 && <Skills categories={skills} />}
-          {sections.github && repos.length > 0 && <GithubRepos repos={repos} username={profile.githubUsername} />}
-          {sections.contact && <Contact profile={profile} />}
-        </main>
-        <Footer profile={profile} />
-      </div>
-    </MotionProvider>
+    <SiteSettingsProvider settings={settings}>
+      <MotionProvider>
+        <style>{settingsCss(settings)}</style>
+        <div className={`${settings.batCursor ? "bat-cursor " : ""}relative min-h-screen overflow-x-clip`}>
+          <Background animated={settings.backgroundMotion} />
+          <BallCursor />
+          <AosInit />
+          <Navbar brand={profile.shortName || profile.name} links={nav} resumeUrl={profile.resumeUrl} />
+          <main className="relative z-10">
+            <Hero profile={profile} />
+            <Ticker items={ticker} secondary={tape} />
+            {sections.about && <About profile={profile} storyLabel={story.enabled ? story.navLabel || "My Story" : ""} />}
+            {sections.experience && experiences.length > 0 && <ExperienceSection items={experiences} />}
+            {sections.projects && projects.length > 0 && <Projects items={projects} />}
+            {sections.skills && skills.length > 0 && <Skills categories={skills} />}
+            {sections.github && repos.length > 0 && <GithubRepos repos={repos} username={profile.githubUsername} />}
+            {sections.contact && <Contact profile={profile} />}
+          </main>
+          <Footer profile={profile} />
+        </div>
+      </MotionProvider>
+    </SiteSettingsProvider>
   );
 }

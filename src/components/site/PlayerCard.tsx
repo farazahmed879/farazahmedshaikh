@@ -5,8 +5,7 @@ import { m as motion } from "framer-motion";
 import Image from "next/image";
 import { CricketBall } from "./cricket";
 import { KIT } from "./palette";
-
-const PHOTO_MS = 4500;
+import { useSiteSettings } from "./SiteSettings";
 
 type Props = {
   /** Up to 3 photos; with more than one they crossfade automatically. */
@@ -25,14 +24,15 @@ export default function PlayerCard({ photos: allPhotos, name, label, sub, stamp,
   const [shown, setShown] = useState(0);
   const [paused, setPaused] = useState(false);
   const many = photos.length > 1;
+  const photoMs = useSiteSettings().photoSeconds * 1000;
 
   useEffect(() => {
     if (!many || paused) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // a fresh timer after every change, so clicking a dot always gives that photo its full time
-    const t = setTimeout(() => setShown((i) => (i + 1) % photos.length), PHOTO_MS);
+    const t = setTimeout(() => setShown((i) => (i + 1) % photos.length), photoMs);
     return () => clearTimeout(t);
-  }, [many, paused, photos.length, shown]);
+  }, [many, paused, photos.length, shown, photoMs]);
 
   // 3D tilt follows the pointer via CSS variables; a CSS transition gives it the springy ease.
   const tilt = (el: HTMLElement, x: number, y: number) => {
@@ -68,7 +68,7 @@ export default function PlayerCard({ photos: allPhotos, name, label, sub, stamp,
           className={`absolute ${spots[i]} z-20 hidden sm:block`}
         >
           <span
-            className="animate-float flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-pitch-950 text-3xl shadow-[4px_4px_0_#03140d]"
+            className="animate-float flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-pitch-950 text-3xl shadow-[4px_4px_0_var(--color-pitch-950)]"
             style={{ background: [...KIT, "#f5efdc"][i % (KIT.length + 1)], animationDelay: `${i * 0.6}s`, ["--r" as string]: `${i % 2 ? 8 : -8}deg` }}
           >
             {s}

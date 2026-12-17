@@ -20,7 +20,7 @@ export function Stumps({ out = false, className = "h-28 w-20" }: { out?: boolean
   return (
     <svg viewBox="0 0 80 120" className={className} aria-hidden overflow="visible">
       {[14, 36, 58].map((x) => (
-        <rect key={x} x={x} y="18" width="8" height="100" rx="3" fill="#f5efdc" stroke="#03140d" strokeWidth="1.5" />
+        <rect key={x} x={x} y="18" width="8" height="100" rx="3" fill="#f5efdc" stroke="var(--color-pitch-950)" strokeWidth="1.5" />
       ))}
       <motion.rect
         x="12"
@@ -28,7 +28,7 @@ export function Stumps({ out = false, className = "h-28 w-20" }: { out?: boolean
         width="28"
         height="6"
         rx="3"
-        fill="#ffb020"
+        fill="var(--color-amber)"
         animate={out ? { x: -30, y: -60, rotate: -220, opacity: 0 } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
         transition={{ duration: out ? 1 : 0.4, ease: "easeOut" }}
         style={{ originX: "26px", originY: "14px" }}
@@ -39,7 +39,7 @@ export function Stumps({ out = false, className = "h-28 w-20" }: { out?: boolean
         width="28"
         height="6"
         rx="3"
-        fill="#ffb020"
+        fill="var(--color-amber)"
         animate={out ? { x: 40, y: -70, rotate: 240, opacity: 0 } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
         transition={{ duration: out ? 1.1 : 0.4, ease: "easeOut" }}
         style={{ originX: "54px", originY: "14px" }}

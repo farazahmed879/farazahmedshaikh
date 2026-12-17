@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CricketBall } from "./cricket";
+import { useSiteSettings } from "./SiteSettings";
 
 const SHOT_MS = 520;
 const SWING_MS = 420; // bat swing length (must match the bat-swing CSS animation)
@@ -24,12 +25,13 @@ export default function BallCursor() {
   const [enabled, setEnabled] = useState(false);
   const ballRef = useRef<HTMLDivElement>(null);
   const trailRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const { batCursor } = useSiteSettings();
 
   useEffect(() => {
     const fine = window.matchMedia("(pointer: fine)").matches;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (fine && !reduced) setEnabled(true);
-  }, []);
+    setEnabled(batCursor && fine && !reduced);
+  }, [batCursor]);
 
   useEffect(() => {
     if (!enabled) return;

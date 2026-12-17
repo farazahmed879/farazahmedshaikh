@@ -5,7 +5,7 @@ import { AnimatePresence, m as motion } from "framer-motion";
 import type { SkillCategory } from "@/lib/types";
 import SectionHeading from "./SectionHeading";
 // Shots alternate amber and cream so they stand out on the green field.
-const shotColor = (i: number) => (i % 2 ? "#f5efdc" : "#ffb020");
+const shotColor = (i: number) => (i % 2 ? "#f5efdc" : "var(--color-amber)");
 
 const runsFor = (level: number) => (level >= 90 ? 6 : level >= 75 ? 4 : Math.max(1, Math.round(level / 30)));
 
@@ -41,12 +41,13 @@ export default function Skills({ categories }: { categories: SkillCategory[] }) 
           {categories.map((c, i) => (
             <button
               key={c.id ?? c.title}
+              data-item={c.id}
               onClick={() => {
                 setActive(i);
                 setHover(null);
               }}
               className={`cond rounded-full border-2 px-5 py-2.5 text-xs transition-all ${
-                active === i ? "border-pitch-950 bg-lime text-pitch-950 shadow-[3px_3px_0_#03140d]" : "border-chalk/25 text-chalk/70 hover:text-chalk"
+                active === i ? "border-pitch-950 bg-lime text-pitch-950 shadow-[3px_3px_0_var(--color-pitch-950)]" : "border-chalk/25 text-chalk/70 hover:text-chalk"
               }`}
             >
               {c.title}
@@ -54,9 +55,9 @@ export default function Skills({ categories }: { categories: SkillCategory[] }) 
           ))}
         </div>
 
-        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
+        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]" data-item={current?.id}>
           {/* the field */}
-          <div className="relative mx-auto w-full max-w-md">
+          <div className="relative mx-auto w-full max-w-md" data-aos="zoom-in">
             <svg viewBox="0 0 400 400" className="w-full drop-shadow-[0_30px_40px_rgba(0,0,0,0.6)]">
               <defs>
                 <pattern id="mow" width="40" height="400" patternUnits="userSpaceOnUse">
@@ -93,7 +94,7 @@ export default function Skills({ categories }: { categories: SkillCategory[] }) 
                         cy={p.y}
                         r={hover === i ? 9 : 7}
                         fill={shotColor(i)}
-                        stroke="#03140d"
+                        stroke="var(--color-pitch-950)"
                         strokeWidth="2"
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
@@ -108,6 +109,7 @@ export default function Skills({ categories }: { categories: SkillCategory[] }) 
           </div>
 
           {/* the legend */}
+          <div data-aos="fade-left" data-aos-delay="150">
           <AnimatePresence mode="wait">
             <motion.ul
               key={current?.title}
@@ -151,6 +153,7 @@ export default function Skills({ categories }: { categories: SkillCategory[] }) 
               })}
             </motion.ul>
           </AnimatePresence>
+          </div>
         </div>
       </div>
     </section>

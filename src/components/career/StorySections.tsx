@@ -23,26 +23,19 @@ export function Chapters({ story }: { story: Story }) {
         <SectionHeading index="02" eyebrow="Over by over" title={<>The innings of <span className="hl">my life</span></>} />
         <ol className="relative space-y-8 before:absolute before:top-4 before:bottom-4 before:left-[88px] before:hidden before:w-1 before:rounded-full before:bg-[repeating-linear-gradient(to_bottom,#f5efdc_0_10px,transparent_10px_20px)] before:opacity-20 md:before:block">
           {story.chapters.map((c, i) => (
-            <motion.li
-              key={i}
-              initial={{ opacity: 0, x: -40 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={view}
-              transition={{ duration: 0.7, ease }}
-              className="relative grid grid-cols-1 gap-3 md:grid-cols-[180px_1fr] md:gap-8"
-            >
-              <div className="board flex h-fit w-fit items-baseline gap-2 px-4 py-2 md:w-auto md:flex-col md:items-center md:justify-center md:gap-0 md:px-2 md:py-4">
+            <li key={i} className="relative grid grid-cols-1 gap-3 md:grid-cols-[180px_1fr] md:gap-8">
+              <div data-aos="fade-right" className="board flex h-fit w-fit items-baseline gap-2 px-4 py-2 md:w-auto md:flex-col md:items-center md:justify-center md:gap-0 md:px-2 md:py-4">
                 <span className="cond text-[10px] text-chalk/45">Over {i + 1}</span>
                 <span className="led text-xl md:mt-1 md:text-4xl">{c.year}</span>
               </div>
-              <div className="chalk-card group p-5 transition-transform duration-300 hover:-rotate-[0.6deg] sm:p-6 md:p-8">
+              <div data-aos="fade-left" data-aos-delay="100" className="chalk-card group p-5 transition-transform duration-300 hover:-rotate-[0.6deg] sm:p-6 md:p-8">
                 <span className="absolute top-0 left-6 h-2 w-16 rounded-b-full" style={{ background: kit(i) }} />
                 <h3 className="font-display text-2xl font-black text-pitch-950 uppercase sm:text-3xl md:text-4xl">{c.title}</h3>
                 <p className="mt-3 leading-relaxed text-pitch-900/80 sm:text-lg">
                   <Emphasis text={c.description} />
                 </p>
               </div>
-            </motion.li>
+            </li>
           ))}
         </ol>
       </div>
@@ -59,12 +52,10 @@ export function Education({ story }: { story: Story }) {
         <SectionHeading index="03" eyebrow="The academy" title={<>Where I <span className="hl">trained</span></>} />
         <div className="grid gap-6 md:grid-cols-2">
           {story.education.map((e, i) => (
-            <motion.article
+            <article
               key={i}
-              initial={{ opacity: 0, y: 40, rotate: -2 }}
-              whileInView={{ opacity: 1, y: 0, rotate: 0 }}
-              viewport={view}
-              transition={{ duration: 0.7, delay: i * 0.1, ease }}
+              data-aos={i % 2 ? "flip-right" : "flip-left"}
+              data-aos-delay={(i % 2) * 120}
               className={`relative overflow-hidden rounded-3xl border-2 border-pitch-950 p-8 text-pitch-950 shadow-[8px_8px_0_rgba(0,0,0,0.45)] ${story.education.length === 1 ? "md:col-span-2" : ""}`}
               style={{ background: kit(i + 2) }}
             >
@@ -76,7 +67,7 @@ export function Education({ story }: { story: Story }) {
               <h3 className="font-display mt-2 text-3xl leading-[0.95] font-black uppercase sm:text-4xl lg:text-5xl">{e.institution}</h3>
               {e.degree && <p className="cond mt-2 text-sm">{e.degree}</p>}
               {e.description && <p className="mt-4 max-w-2xl text-lg leading-relaxed text-pitch-950/80">{e.description}</p>}
-            </motion.article>
+            </article>
           ))}
         </div>
       </div>
@@ -106,10 +97,8 @@ export function Passions({ story }: { story: Story }) {
             {pillars.map((p, i) => (
               <motion.article
                 key={p.title + i}
-                initial={{ opacity: 0, y: 60, rotate: i % 2 ? 3 : -3 }}
-                whileInView={{ opacity: 1, y: 0, rotate: 0 }}
-                viewport={view}
-                transition={{ duration: 0.8, delay: (i % 2) * 0.12, ease }}
+                data-aos={i % 2 ? "flip-right" : "flip-left"}
+                data-aos-delay={(i % 2) * 120}
                 whileHover="hover"
                 className={`relative flex flex-col overflow-hidden rounded-[2rem] border-[3px] border-pitch-950 p-8 text-pitch-950 shadow-[10px_10px_0_rgba(0,0,0,0.5)] sm:p-10 ${
                   pillars.length % 2 === 1 && i === pillars.length - 1 && pillars.length > 1 ? "md:col-span-2" : ""
@@ -123,7 +112,7 @@ export function Passions({ story }: { story: Story }) {
                   <motion.span
                     variants={{ hover: { rotate: [0, -16, 16, -8, 0], scale: 1.2 } }}
                     transition={{ duration: 0.7 }}
-                    className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-[3px] border-pitch-950 bg-chalk text-5xl shadow-[4px_4px_0_#03140d]"
+                    className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-[3px] border-pitch-950 bg-chalk text-5xl shadow-[4px_4px_0_var(--color-pitch-950)]"
                   >
                     <span className="absolute -inset-2 animate-[spin_14s_linear_infinite] rounded-full border-2 border-dashed border-pitch-950/40" />
                     {p.emoji}
@@ -155,10 +144,8 @@ export function Passions({ story }: { story: Story }) {
               {others.map((p, i) => (
                 <motion.article
                   key={p.title + i}
-                  initial={{ opacity: 0, y: 50, rotate: i % 2 ? 4 : -4 }}
-                  whileInView={{ opacity: 1, y: 0, rotate: i % 2 ? 1 : -1 }}
-                  viewport={view}
-                  transition={{ duration: 0.7, delay: (i % 3) * 0.1, ease }}
+                  data-aos="flip-up"
+                  data-aos-delay={(i % 3) * 100}
                   whileHover="hover"
                   className={`relative overflow-hidden rounded-3xl border-2 border-pitch-950 p-7 text-pitch-950 shadow-[7px_7px_0_rgba(0,0,0,0.45)] ${
                     pillars.length === 0 && i === 0 ? "lg:col-span-2" : ""
@@ -249,14 +236,7 @@ export function Goals({ story }: { story: Story }) {
 
         <div className={`grid gap-6 ${["", "md:grid-cols-1", "md:grid-cols-2", "md:grid-cols-3", "md:grid-cols-4"][goals.length] ?? ""}`}>
           {goals.map((g, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={view}
-              transition={{ duration: 0.7, delay: 0.4 + i * 0.25, ease }}
-              className="chalk-card relative p-7"
-            >
+            <div key={i} data-aos="flip-up" data-aos-delay={200 + i * 180} className="chalk-card relative p-7">
               <div className="flex items-end justify-between">
                 <span className="font-display text-6xl leading-none font-black text-grass">
                   {MILESTONES[i].runs}
@@ -266,7 +246,7 @@ export function Goals({ story }: { story: Story }) {
               <p className="cond mt-5 text-xs text-ball">{g.horizon}</p>
               <h3 className="font-display mt-1 text-3xl font-black text-pitch-950 uppercase">{g.title}</h3>
               <p className="mt-2 leading-relaxed text-pitch-900/75">{g.description}</p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -279,12 +259,10 @@ export function Goals({ story }: { story: Story }) {
 export function Dream({ story }: { story: Story }) {
   return (
     <section id="dream" className="relative px-4 py-28 sm:px-6">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92 }}
-        whileInView={{ opacity: 1, scale: 1 }}
-        viewport={view}
-        transition={{ duration: 1, ease }}
-        className="relative mx-auto max-w-5xl overflow-hidden rounded-[2.5rem] border-4 border-pitch-950 bg-[radial-gradient(ellipse_at_top,#1d7a4a,#062118_70%)] px-6 py-20 text-center shadow-[14px_14px_0_rgba(0,0,0,0.5)] sm:px-16"
+      <div
+        data-aos="zoom-in"
+        data-aos-duration="1000"
+        className="relative mx-auto max-w-5xl overflow-hidden rounded-[2.5rem] border-4 border-pitch-950 bg-[radial-gradient(ellipse_at_top,var(--color-grass),var(--color-pitch-900)_70%)] px-6 py-20 text-center shadow-[14px_14px_0_rgba(0,0,0,0.5)] sm:px-16"
       >
         {/* confetti */}
         {Array.from({ length: 36 }).map((_, i) => (
@@ -311,7 +289,7 @@ export function Dream({ story }: { story: Story }) {
           <Highlight text={story.dreamTitle} />
         </h2>
         {story.dreamText && <p className="relative mx-auto mt-8 max-w-2xl text-xl leading-relaxed text-chalk/80">{story.dreamText}</p>}
-      </motion.div>
+      </div>
     </section>
   );
 }
@@ -330,11 +308,10 @@ export function Gallery({ story }: { story: Story }) {
           {shown.map((p, i) => (
             <motion.figure
               key={i}
-              initial={{ opacity: 0, y: 30, rotate: 0 }}
-              whileInView={{ opacity: 1, y: 0, rotate: i % 2 ? 2 : -2 }}
+              data-aos="zoom-in-up"
+              data-aos-delay={(i % 3) * 100}
               whileHover={{ rotate: 0, scale: 1.03 }}
-              viewport={view}
-              transition={{ duration: 0.6, delay: (i % 3) * 0.08 }}
+              transition={{ duration: 0.3 }}
               className="relative mb-6 break-inside-avoid bg-chalk p-3 pb-12 shadow-[8px_8px_0_rgba(0,0,0,0.45)]"
             >
               <span className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 rotate-[-3deg] opacity-80" style={{ background: kit(i) }} />
@@ -392,11 +369,10 @@ export function Connect({ story, profile }: { story: Story; profile: Profile }) 
               href={c.href}
               target={c.href.startsWith("mailto:") ? undefined : "_blank"}
               rel="noopener noreferrer"
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              data-aos="fade-up"
+              data-aos-delay={(i % 3) * 100}
               whileHover={{ y: -6, rotate: i % 2 ? 1.5 : -1.5 }}
-              viewport={view}
-              transition={{ duration: 0.5, delay: (i % 3) * 0.08 }}
+              transition={{ duration: 0.3 }}
               className="chalk-card flex items-center gap-4 overflow-hidden p-4 pr-5"
             >
               <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-pitch-950 text-pitch-950" style={{ background: kit(i) }}>
