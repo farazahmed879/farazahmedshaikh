@@ -2,6 +2,7 @@ import type { Field } from "../fields";
 import { PROFILE_GROUPS, type CollectionKey } from "../editorConfig";
 import { STORY_SECTIONS } from "../storySections";
 import type { Sections } from "@/lib/types";
+import { LIMITS } from "@/lib/settings";
 
 export type PageKey = "home" | "story";
 
@@ -13,7 +14,7 @@ export type SectionDef = {
   /** Section ids on the public page; the first one that exists is scrolled to and outlined. */
   anchors: string[];
   /** Which saved document the fields edit. */
-  source: "profile" | "story" | "collection";
+  source: "profile" | "story" | "settings" | "collection";
   fields?: Field[];
   collection?: CollectionKey;
   /** Home-page sections that can be hidden from the "Visible sections" toggles. */
@@ -40,6 +41,24 @@ export const PAGES: Record<PageKey, PageDef> = {
     pageFields: [...PROFILE_GROUPS.seo.fields, ...pick(PROFILE_GROUPS.sections.fields, "sections")],
     sections: [
       { id: "hero", label: "Hero", description: PROFILE_GROUPS.hero.description, anchors: ["home"], source: "profile", fields: PROFILE_GROUPS.hero.fields },
+      {
+        id: "ticker",
+        label: "Highlights ticker",
+        description: "The scrolling band under the hero. It lists your current job and your projects automatically.",
+        anchors: ["highlights"],
+        source: "settings",
+        fields: [
+          {
+            name: "tickerSeconds",
+            label: "Scroll speed",
+            type: "range",
+            ...LIMITS.tickerSeconds,
+            unit: "s",
+            hint: ["Faster", "Slower"],
+            help: "Seconds for one full loop of the band — lower is faster. The preview updates as you drag; press Save to publish it.",
+          },
+        ],
+      },
       { id: "about", label: "About", description: PROFILE_GROUPS.about.description, anchors: ["about"], source: "profile", fields: PROFILE_GROUPS.about.fields, visKey: "about" },
       { id: "experience", label: "Experience", description: "Your work history timeline.", anchors: ["experience"], source: "collection", collection: "experiences", visKey: "experience" },
       { id: "projects", label: "Projects", description: "Project cards. The first featured project is shown wide.", anchors: ["projects"], source: "collection", collection: "projects", visKey: "projects" },

@@ -102,9 +102,9 @@ export default function Hero({ profile }: { profile: Profile }) {
         <div className="order-first lg:order-none">
           <PlayerCard
             photos={profile.photos?.length ? profile.photos : [profile.photo]}
-            name={first}
-            label={profile.roles[0] || "All-rounder"}
-            sub={profile.location}
+            name={profile.cardName || first}
+            label={profile.cardLabel || profile.roles[0] || "All-rounder"}
+            sub={profile.cardSub || profile.location}
           />
         </div>
 

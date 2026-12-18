@@ -34,6 +34,7 @@ import Preview, { type Device } from "./Preview";
 import { CricketBall } from "@/components/site/cricket";
 import { defaultSettings, sanitizeSettings, settingsCss, type SiteSettings } from "@/lib/settings";
 import type { Profile, Story } from "@/lib/types";
+import type { Draft } from "@/lib/content";
 
 type Sel = { type: "page" } | { type: "section"; id: string } | { type: "item"; collection: CollectionKey; id: string };
 type Lists = Record<CollectionKey, Item[]>;
@@ -57,6 +58,7 @@ const FIELD_TAG: Record<string, string> = {
   skills: "LIST",
   socials: "LINK",
   stats: "#",
+  range: "↔",
 };
 const isNew = (id?: string) => !id || id.startsWith("new-");
 
@@ -87,6 +89,10 @@ export default function Builder() {
   const [scale, setScale] = useState(1);
   const [mode, setMode] = useState<"select" | "interact">("select");
   const [reloadKey, setReloadKey] = useState(0);
+  /** Bumped after each draft save: the preview re-renders in place with the new draft. */
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [previewOn, setPreviewOn] = useState(false);
+  const [draftState, setDraftState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [showLeft, setShowLeft] = useState(true);
   const [showRight, setShowRight] = useState(true);
 
@@ -96,22 +102,48 @@ export default function Builder() {
       setShowLeft(false);
       setShowRight(false);
     }
-    Promise.all([
+    (async () => {
+      try {
+        // draft mode for this browser: the preview frame then shows the draft instead of the published site
+        await api("/api/admin/preview", { method: "POST" });
+        setPreviewOn(true);
+        // a draft that can't be read must not lock the builder: start from the published site instead
+        const draft = await api<Draft | null>("/api/admin/draft").catch((e: Error) => {
+          toast(`Couldn't load your saved draft (${e.message}) — showing the published site`, "error");
+          return null;
+        });
+        if (draft?.dirty?.length) {
+          setProfile(withPhotos(draft.profile));
+          setStory(draft.story);
+          setSettings(draft.settings);
+          setLists(draft.lists as unknown as Lists);
+          setDirty(new Set(draft.dirty));
+          setDraftState("saved");
+          toast("Restored your unpublished changes");
+        } else {
+          await loadPublished();
+        }
+      } catch (e) {
+        toast((e as Error).message, "error");
+      }
+    })();
+  }, [toast]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Loads what's live on the site right now. */
+  async function loadPublished() {
+    const [p, s, st, experiences, projects, skills] = await Promise.all([
       api<Profile>("/api/admin/profile"),
       api<Story>("/api/admin/story"),
       api<SiteSettings>("/api/admin/settings"),
       api<Item[]>("/api/admin/collections/experiences"),
       api<Item[]>("/api/admin/collections/projects"),
       api<Item[]>("/api/admin/collections/skills"),
-    ])
-      .then(([p, s, st, experiences, projects, skills]) => {
-        setProfile(withPhotos(p));
-        setStory(s);
-        setSettings(st);
-        setLists({ experiences, projects, skills });
-      })
-      .catch((e) => toast(e.message, "error"));
-  }, [toast]);
+    ]);
+    setProfile(withPhotos(p));
+    setStory(s);
+    setSettings(st);
+    setLists({ experiences, projects, skills });
+  }
 
   const ready = !!(profile && story && settings && lists);
   const mark = (key: string) => setDirty((d) => new Set(d).add(key));
@@ -253,26 +285,65 @@ export default function Builder() {
   async function deleteItem(s: SectionDef, item: Item) {
     const col = s.collection!;
     const cfg = COLLECTIONS[col];
-    if (!isNew(item.id)) {
-      if (!confirm(`Delete "${item[cfg.primary] || "Untitled"}"? This cannot be undone.`)) return;
-      try {
-        await api(`/api/admin/collections/${col}/${item.id}`, { method: "DELETE" });
-        setReloadKey((k) => k + 1);
-        toast(`${cfg.singular} deleted`);
-      } catch (e) {
-        return toast((e as Error).message, "error");
-      }
-    }
+    // deleting is part of the draft too: it leaves the preview now and the live site when published
+    if (!isNew(item.id) && !confirm(`Remove "${item[cfg.primary] || "Untitled"}"? It disappears from the preview now, and from your live site when you publish.`)) return;
     setLists((l) => l && { ...l, [col]: l[col].filter((x) => x.id !== item.id) });
     setDirty((d) => {
       const n = new Set(d);
       n.delete(`item:${col}:${item.id}`);
+      if (!isNew(item.id)) n.add(`delete:${col}:${item.id}`);
       return n;
     });
     selectSection(s, false);
   }
 
-  /* ---------- save ---------- */
+  /* ---------- draft: saved automatically, shown in the preview ---------- */
+
+  const draftTimer = useRef<number | undefined>(undefined);
+  const draftSeq = useRef(0);
+  const draftSaving = useRef<Promise<unknown>>(Promise.resolve());
+  useEffect(() => {
+    if (!ready || saving || dirty.size === 0) return;
+    setDraftState("saving");
+    window.clearTimeout(draftTimer.current);
+    const seq = ++draftSeq.current;
+    draftTimer.current = window.setTimeout(() => {
+      draftSaving.current = api("/api/admin/draft", { method: "PUT", json: { profile, story, settings, lists, dirty: [...dirty] } })
+        .then(() => {
+          if (seq !== draftSeq.current) return; // a newer edit is on its way
+          setDraftState("saved");
+          setRefreshKey((k) => k + 1);
+        })
+        .catch(() => seq === draftSeq.current && setDraftState("error"));
+    }, 450);
+  }, [profile, story, settings, lists, dirty, ready, saving]);
+
+  /** Stops any pending draft save, and waits for one that's already on its way. */
+  async function settleDraft() {
+    window.clearTimeout(draftTimer.current);
+    draftSeq.current++;
+    await draftSaving.current.catch(() => {});
+  }
+
+  async function discard() {
+    if (!confirm("Discard all unpublished changes? The builder and preview go back to what's live on your site.")) return;
+    setSaving(true);
+    try {
+      await settleDraft();
+      await api("/api/admin/draft", { method: "DELETE" });
+      setDirty(new Set());
+      await loadPublished();
+      setDraftState("idle");
+      setReloadKey((k) => k + 1);
+      toast("Changes discarded");
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  /* ---------- publish: write the draft to the live site ---------- */
 
   async function save() {
     if (!ready || saving || dirty.size === 0) return;
@@ -293,8 +364,17 @@ export default function Builder() {
     }
 
     setSaving(true);
+    await settleDraft();
     const done = new Set<string>();
     try {
+      for (const key of dirty) {
+        if (!key.startsWith("delete:")) continue;
+        const [, col, id] = key.split(":");
+        await api(`/api/admin/collections/${col}/${id}`, { method: "DELETE" }).catch((e: Error) => {
+          if (!/not found/i.test(e.message)) throw e; // already gone is fine
+        });
+        done.add(key);
+      }
       if (dirty.has("profile")) {
         setProfile(withPhotos(await api<Profile>("/api/admin/profile", { method: "PUT", json: cleanProfile(profile!) })));
         done.add("profile");
@@ -326,10 +406,14 @@ export default function Builder() {
           done.add(`order:${col}`);
         }
       }
-      toast("Saved — your site is updated");
+      // everything is live now: the draft isn't needed any more
+      await api("/api/admin/draft", { method: "DELETE" });
+      setDraftState("idle");
+      toast("Published — your live site is updated");
     } catch (e) {
-      toast((e as Error).message, "error");
+      toast(`Publishing stopped: ${(e as Error).message}. What was published is live; the rest stays in your draft.`, "error");
     } finally {
+      // whatever didn't publish stays dirty, and the draft effect saves it again
       setDirty((d) => {
         const n = new Set(d);
         done.forEach((k) => n.delete(k));
@@ -353,12 +437,13 @@ export default function Builder() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
+  // unpublished changes are kept as a draft, so leaving is safe — unless the latest edit is still being saved
   useEffect(() => {
-    if (!dirty.size) return;
+    if (draftState !== "saving") return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty.size]);
+  }, [draftState]);
 
   /* ---------- preview inputs ---------- */
 
@@ -368,6 +453,9 @@ export default function Builder() {
   /* ---------- render ---------- */
 
   const selectedSection = sel.type === "section" ? sectionById(sel.id) : sel.type === "item" ? def.sections.find((s) => s.collection === sel.collection) : undefined;
+  /** The saved document a section's fields edit, and the matching change handler. */
+  const valueFor = (source: SectionDef["source"]) => (source === "profile" ? profile : source === "settings" ? settings : story);
+  const editorFor = (source: SectionDef["source"]) => (source === "profile" ? editProfile : source === "settings" ? editSettings : editStory) as (v: any) => void;
   const pageValue = def.source === "profile" ? profile : story;
   const editPageValue = def.source === "profile" ? editProfile : editStory;
 
@@ -449,16 +537,39 @@ export default function Builder() {
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <span className="hidden items-center gap-1.5 text-xs text-white/45 xl:flex" aria-live="polite">
+            {draftState === "saving" ? (
+              <>
+                <Spinner /> Saving draft…
+              </>
+            ) : draftState === "error" ? (
+              <span className="text-rose-300">Draft not saved — check your connection</span>
+            ) : dirty.size ? (
+              <>
+                <span className="h-1.5 w-1.5 rounded-full bg-amber" /> Draft saved · not live yet
+              </>
+            ) : (
+              <>
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Up to date with the live site
+              </>
+            )}
+          </span>
           <a
             href={def.path}
             target="_blank"
+            title="Open this preview in a new tab (with your unpublished changes)"
             className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white/80 transition hover:bg-white/10 sm:inline-flex"
           >
-            View site <HiOutlineExternalLink className="h-4 w-4" />
+            Preview <HiOutlineExternalLink className="h-4 w-4" />
           </a>
-          <Button onClick={save} disabled={!ready || saving || dirty.size === 0} className="!py-1.5" title="Save all changes (Ctrl+S)">
+          {dirty.size > 0 && (
+            <Button variant="ghost" onClick={discard} disabled={saving} className="!py-1.5" title="Throw away all unpublished changes">
+              Discard
+            </Button>
+          )}
+          <Button onClick={save} disabled={!ready || saving || dirty.size === 0} className="!py-1.5" title="Put all changes on the live site (Ctrl+S)">
             {saving && <Spinner />}
-            {dirty.size ? `Save · ${dirty.size}` : "Saved"}
+            {dirty.size ? `Publish · ${dirty.size}` : "Published"}
           </Button>
           <button onClick={() => setShowRight((v) => !v)} className={iconBtn(showRight)} title="Inspector panel" aria-pressed={showRight}>
             <HiOutlineAdjustments className="h-[18px] w-[18px]" />
@@ -526,7 +637,7 @@ export default function Builder() {
                         {s.fields && expanded && (
                           <ul className="space-y-0.5 border-t border-white/[0.05] px-2 pt-1.5 pb-2">
                             {s.fields.map((f) => {
-                              const value = (s.source === "profile" ? profile : story)?.[f.name as never] as unknown;
+                              const value = (valueFor(s.source) as Record<string, unknown> | null)?.[f.name];
                               return (
                                 <li key={f.name}>
                                   <button
@@ -577,26 +688,33 @@ export default function Builder() {
               )}
             </div>
             <p className="border-t border-white/[0.06] px-4 py-3 text-[11px] leading-relaxed text-white/35">
-              Tip: click any section in the preview to edit it. Press <kbd className="rounded bg-white/10 px-1">Ctrl</kbd>+<kbd className="rounded bg-white/10 px-1">S</kbd> to save.
+              Tip: click any section in the preview to edit it. Edits show in the preview at once; <b className="font-semibold text-white/55">Publish</b> (or <kbd className="rounded bg-white/10 px-1">Ctrl</kbd>+<kbd className="rounded bg-white/10 px-1">S</kbd>) puts them live.
             </p>
           </aside>
         )}
 
         {/* ---------- centre: live preview ---------- */}
         <main className="min-w-0 flex-1 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.06)_1px,transparent_0)] [background-size:18px_18px]">
-          <Preview
-            path={def.path}
-            device={device}
-            zoom={zoom}
-            mode={mode}
-            reloadKey={reloadKey}
-            focus={focus}
-            labels={labels}
-            themeCss={themeCss}
-            onPick={onPick}
-            onNavigate={onNavigate}
-            onScale={setScale}
-          />
+          {previewOn ? (
+            <Preview
+              path={def.path}
+              device={device}
+              zoom={zoom}
+              mode={mode}
+              reloadKey={reloadKey}
+              refreshKey={refreshKey}
+              focus={focus}
+              labels={labels}
+              themeCss={themeCss}
+              onPick={onPick}
+              onNavigate={onNavigate}
+              onScale={setScale}
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <Spinner />
+            </div>
+          )}
         </main>
 
         {/* ---------- right: inspector ---------- */}
@@ -628,7 +746,7 @@ export default function Builder() {
                       ) : (
                         <>
                           <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] p-3 text-xs leading-relaxed text-white/50">
-                            <span>Colours and ticker speed update in the preview right away. Speeds and effects show after you save.</span>
+                            <span>Changes show in the preview right away. Press Publish to put them on your live site.</span>
                             <button onClick={() => editSettings({ ...defaultSettings })} className="shrink-0 text-white/60 underline-offset-2 hover:text-amber hover:underline">
                               Reset all
                             </button>
@@ -655,8 +773,8 @@ export default function Builder() {
                       {selectedSection.fields && (
                         <FieldsForm
                           fields={selectedSection.fields}
-                          value={selectedSection.source === "profile" ? profile : story}
-                          onChange={selectedSection.source === "profile" ? editProfile : editStory}
+                          value={valueFor(selectedSection.source)}
+                          onChange={editorFor(selectedSection.source)}
                         />
                       )}
                       {selectedSection.collection && (
@@ -708,10 +826,10 @@ export default function Builder() {
                   {dirty.size ? (
                     <span>
                       <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-amber align-middle" />
-                      {dirty.size} unsaved change{dirty.size === 1 ? "" : "s"} — the preview updates when you save.
+                      {dirty.size} unpublished change{dirty.size === 1 ? "" : "s"} — in the preview only. Publish to put {dirty.size === 1 ? "it" : "them"} live.
                     </span>
                   ) : (
-                    "Everything is saved. The preview shows your live site."
+                    "Everything is published. The preview matches your live site."
                   )}
                 </div>
               </fieldset>

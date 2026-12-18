@@ -1,6 +1,8 @@
 import "server-only";
+import { cache } from "react";
+import { draftMode } from "next/headers";
 import { connectDB, isDbConfigured } from "./db";
-import { ExperienceModel, ProfileModel, ProjectModel, SettingsModel, SkillCategoryModel, StoryModel, serialize } from "./models";
+import { DraftModel, ExperienceModel, ProfileModel, ProjectModel, SettingsModel, SkillCategoryModel, StoryModel, serialize } from "./models";
 import { defaultSettings, sanitizeSettings, type SiteSettings } from "./settings";
 import { defaultContent, defaultExperiences, defaultProfile, defaultProjects, defaultSkills, defaultStory } from "./defaults";
 import type { Experience, Profile, Project, SiteContent, SkillCategory, Story } from "./types";
@@ -88,3 +90,54 @@ export async function getSiteContent(): Promise<SiteContent> {
     return defaultContent;
   }
 }
+
+/* ---------- draft preview (site builder) ---------- */
+
+/** What the site builder keeps as a draft until it's published. */
+export type Draft = {
+  profile: Profile;
+  story: Story;
+  settings: SiteSettings;
+  lists: { experiences: Experience[]; projects: Project[]; skills: SkillCategory[] };
+  /** Which parts changed (e.g. "profile", "item:projects:<id>"), so publishing writes only those. */
+  dirty: string[];
+};
+
+/** The saved draft, if any. Admin API routes use this; public pages go through `getPageContent`. */
+export async function readDraft(): Promise<Draft | null> {
+  if (!isDbConfigured()) return null;
+  await connectDB();
+  const doc = await DraftModel.findOne().lean<{ data?: Draft }>();
+  return doc?.data ?? null;
+}
+
+/**
+ * Everything a public page shows. In draft mode — which only a signed-in admin can switch on, from the
+ * site builder — the builder's unpublished draft is shown instead of the published content.
+ * Wrapped in `cache` so the layout's metadata and the page share one lookup per request.
+ */
+export const getPageContent = cache(async () => {
+  let previewing = false;
+  try {
+    previewing = (await draftMode()).isEnabled;
+  } catch {
+    // outside a request (e.g. at build time): never a preview
+  }
+  const [content, story, settings, draft] = await Promise.all([
+    getSiteContent(),
+    getStory(),
+    getSettings(),
+    previewing ? readDraft().catch(() => null) : null,
+  ]);
+  if (!draft) return { ...content, story, settings, previewing, hasDraft: false };
+  return {
+    profile: { ...content.profile, ...draft.profile },
+    experiences: draft.lists?.experiences ?? content.experiences,
+    projects: draft.lists?.projects ?? content.projects,
+    skills: draft.lists?.skills ?? content.skills,
+    story: { ...story, ...draft.story },
+    settings: sanitizeSettings(draft.settings),
+    previewing,
+    hasDraft: true,
+  };
+});

@@ -62,9 +62,9 @@ export default function StoryHero({ story, profile }: { story: Story; profile: P
         <div className="order-first lg:order-none">
           <PlayerCard
             photos={profile.photos?.length ? profile.photos : [profile.photo]}
-            name={first}
-            label={profile.roles[0] || "All-rounder"}
-            sub={profile.location}
+            name={profile.cardName || first}
+            label={profile.cardLabel || profile.roles[0] || "All-rounder"}
+            sub={profile.cardSub || profile.location}
             stickers={[...(story.spotlights ?? []), ...story.passions].map((p) => p.emoji).filter(Boolean)}
           />
         </div>

@@ -22,6 +22,10 @@ export type Profile = {
   photo: string;
   /** Up to 3 photos that rotate on the player card; `photo` mirrors the first one. */
   photos?: string[];
+  /** Player card text under the photo; empty falls back to the first word of `name`, `roles[0]` and `location`. */
+  cardName?: string;
+  cardLabel?: string;
+  cardSub?: string;
   aboutHeading: string;
   bio: string;
   location: string;

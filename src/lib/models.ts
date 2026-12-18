@@ -12,6 +12,10 @@ const ProfileSchema = new Schema(
     availabilityText: { type: String, default: "" },
     photo: { type: String, default: "" },
     photos: { type: [String], default: [] },
+    // player card text; empty = first word of the name, first role, location
+    cardName: { type: String, default: "" },
+    cardLabel: { type: String, default: "" },
+    cardSub: { type: String, default: "" },
     aboutHeading: { type: String, default: "" },
     bio: { type: String, default: "" },
     location: { type: String, default: "" },
@@ -163,6 +167,10 @@ const SettingsSchema = new Schema(
   opts
 );
 
+// The site builder's unpublished changes: one document holding a full copy of what the builder is editing
+// (profile, story, settings, the three lists) plus which parts changed. Only shown in draft mode.
+const DraftSchema = new Schema({ data: { type: Schema.Types.Mixed } }, { ...opts, minimize: false });
+
 function model(name: string, schema: Schema): Model<any> {
   // In development, hot reload re-runs this file but mongoose keeps the first compiled model, so a newly
   // added field would be silently dropped on save. Re-register the model so schema edits apply immediately.
@@ -179,6 +187,7 @@ export const MediaModel = model("Media", MediaSchema);
 export const AdminUserModel = model("AdminUser", AdminUserSchema);
 export const StoryModel = model("Story", StorySchema);
 export const SettingsModel = model("Settings", SettingsSchema);
+export const DraftModel = model("Draft", DraftSchema);
 
 /** Ordered collections editable from the admin panel. */
 export const collections = {

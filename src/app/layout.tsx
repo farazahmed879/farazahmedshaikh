@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, Big_Shoulders, DotGothic16 } from "next/font/google";
-import { getSiteContent } from "@/lib/content";
+import { getPageContent } from "@/lib/content";
 import "./globals.css";
 
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-barlow", display: "swap" });
@@ -17,7 +17,7 @@ const shoulders = Big_Shoulders({
 const dot = DotGothic16({ subsets: ["latin"], weight: "400", variable: "--font-dot", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { profile } = await getSiteContent();
+  const { profile } = await getPageContent();
   const title = profile.seoTitle || profile.name;
   const description = profile.seoDescription || profile.tagline;
   return {

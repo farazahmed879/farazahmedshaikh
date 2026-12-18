@@ -1,4 +1,5 @@
-import { getSettings, getSiteContent, getStory } from "@/lib/content";
+import { getPageContent } from "@/lib/content";
+import DraftPreview from "@/components/site/DraftPreview";
 import { getGithubRepos } from "@/lib/github";
 import Background from "@/components/site/Background";
 import BallCursor from "@/components/site/BallCursor";
@@ -21,7 +22,7 @@ import { settingsCss } from "@/lib/settings";
 export const revalidate = 60;
 
 export default async function Home() {
-  const [{ profile, experiences, projects, skills }, story, settings] = await Promise.all([getSiteContent(), getStory(), getSettings()]);
+  const { profile, experiences, projects, skills, story, settings, previewing, hasDraft } = await getPageContent();
   const { sections } = profile;
   const repos = sections.github ? await getGithubRepos(profile.githubUsername, profile.githubRepoCount) : [];
 
@@ -51,6 +52,7 @@ export default async function Home() {
           <Background animated={settings.backgroundMotion} />
           <BallCursor />
           <AosInit />
+          {previewing && <DraftPreview hasDraft={hasDraft} />}
           <Navbar brand={profile.shortName || profile.name} links={nav} resumeUrl={profile.resumeUrl} />
           <main className="relative z-10">
             <Hero profile={profile} />

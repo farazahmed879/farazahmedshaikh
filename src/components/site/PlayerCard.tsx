@@ -38,7 +38,6 @@ export default function PlayerCard({ photos: allPhotos, name, label, sub, stamp,
   const tilt = (el: HTMLElement, x: number, y: number) => {
     el.style.setProperty("--rx", `${10 - y * 20}deg`);
     el.style.setProperty("--ry", `${x * 24 - 12}deg`);
-    el.style.setProperty("--shine", `${x * 100}%`);
   };
 
   const spots = [
@@ -111,12 +110,6 @@ export default function PlayerCard({ photos: allPhotos, name, label, sub, stamp,
               />
             ))}
           </div>
-          <div
-            aria-hidden
-            style={{ left: "var(--shine, 50%)" }}
-            className="pointer-events-none absolute -inset-y-10 w-24 -translate-x-1/2 rotate-12 bg-white/25 blur-xl transition-[left] duration-300 ease-out"
-          />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/50 to-transparent" />
           {many && (
             <div className="absolute inset-x-0 bottom-2.5 z-10 flex justify-center gap-1.5">
               {photos.map((_, i) => (
@@ -126,7 +119,7 @@ export default function PlayerCard({ photos: allPhotos, name, label, sub, stamp,
                   onClick={() => setShown(i)}
                   aria-label={`Show photo ${i + 1}`}
                   aria-current={i === shown}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${i === shown ? "w-5 bg-chalk" : "w-1.5 bg-chalk/50 hover:bg-chalk/80"}`}
+                  className={`h-1.5 rounded-full shadow-[0_0_4px_rgba(0,0,0,0.55)] transition-all duration-300 ${i === shown ? "w-5 bg-chalk" : "w-1.5 bg-chalk/50 hover:bg-chalk/80"}`}
                 />
               ))}
             </div>

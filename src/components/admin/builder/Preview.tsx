@@ -12,6 +12,8 @@ type Props = {
   zoom: "fit" | number;
   /** "select" turns clicks into section picks; "interact" lets the site work normally. */
   mode: "select" | "interact";
+  /** Bump to re-render the page in place with the latest draft (no reload). */
+  refreshKey: number;
   /** Bump to reload the page (keeping the scroll position), e.g. after saving. */
   reloadKey: number;
   /** Section ids to outline; with `scroll`, the first existing one is scrolled into view. */
@@ -34,7 +36,7 @@ type Box = { id: string; label?: string; top: number; left: number; width: numbe
  * drawn on top of the iframe rather than inside it, so the page's own elements are never touched
  * (changing them would clash with React taking over the server-rendered page).
  */
-export default function Preview({ path, device, zoom, mode, reloadKey, focus, labels, themeCss, onPick, onNavigate, onScale }: Props) {
+export default function Preview({ path, device, zoom, mode, reloadKey, refreshKey, focus, labels, themeCss, onPick, onNavigate, onScale }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -87,12 +89,8 @@ export default function Preview({ path, device, zoom, mode, reloadKey, focus, la
     const r = el.getBoundingClientRect();
     return { id: el.id, label, top: r.top, left: r.left, width: r.width, height: r.height };
   };
-  const remeasure = () => {
-    setHover(measure(hoverEl.current));
-    setSelected(measure(selectedEl.current, selectedLabel.current));
-  };
-
-  const applyFocus = (scroll: boolean) => {
+  /** Finds the selected section (or item) on the page; again after a refresh, which may swap the elements. */
+  const locate = () => {
     const d = doc();
     const { anchors, item, itemLabel } = live.current.focus;
     const section = d ? (anchors.map((id) => d.getElementById(id)).find(Boolean) ?? null) : null;
@@ -100,7 +98,18 @@ export default function Preview({ path, device, zoom, mode, reloadKey, focus, la
     const itemEl = item ? section?.querySelector(`[data-item="${CSS.escape(item)}"]`) : null;
     selectedEl.current = itemEl ?? section;
     selectedLabel.current = itemEl ? itemLabel : undefined;
-    if (selectedEl.current && scroll) selectedEl.current.scrollIntoView({ behavior: "smooth", block: itemEl ? "center" : "start" });
+    return !!itemEl;
+  };
+  const remeasure = () => {
+    if (hoverEl.current && !hoverEl.current.isConnected) hoverEl.current = null;
+    if (!selectedEl.current?.isConnected) locate();
+    setHover(measure(hoverEl.current));
+    setSelected(measure(selectedEl.current, selectedLabel.current));
+  };
+
+  const applyFocus = (scroll: boolean) => {
+    const isItem = locate();
+    if (selectedEl.current && scroll) selectedEl.current.scrollIntoView({ behavior: "smooth", block: isItem ? "center" : "start" });
     remeasure();
     // smooth scrolling and the scroll-in (fade/flip) animations move things for a moment: measure again after
     for (const ms of [400, 900, 1600]) setTimeout(remeasure, ms);
@@ -189,6 +198,14 @@ export default function Preview({ path, device, zoom, mode, reloadKey, focus, la
     win.location.reload();
   }, [reloadKey]);
 
+  // a new draft was saved: the page (in draft mode) re-renders itself with it, then the outlines follow
+  useEffect(() => {
+    if (!refreshKey) return;
+    try {
+      frameRef.current?.contentWindow?.postMessage({ type: "builder:refresh" }, window.location.origin);
+    } catch {}
+    for (const ms of [300, 800, 1500]) setTimeout(remeasure, ms);
+  }, [refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(applyTheme, [themeCss]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     applyMode();

@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { Button, Spinner, inputCls, useToast } from "./ui";
 import { SOCIAL_PLATFORMS } from "@/components/site/SocialIcon";
+import { HiOutlineDownload, HiOutlineEye } from "react-icons/hi";
+import ImageViewer, { downloadFile } from "./ImageViewer";
 
 export type Field =
   | {
@@ -16,6 +18,19 @@ export type Field =
     }
   | { name: string; label: string; type: "skills" | "socials" | "stats"; help?: string; full?: boolean }
   | { name: string; label: string; type: "images"; max?: number; help?: string; full?: boolean }
+  | {
+      name: string;
+      label: string;
+      type: "range";
+      min: number;
+      max: number;
+      step: number;
+      unit?: string;
+      /** Words under the two ends of the slider, e.g. ["Faster", "Slower"]. */
+      hint?: [string, string];
+      help?: string;
+      full?: boolean;
+    }
   | { name: string; label: string; type: "toggles"; options: { key: string; label: string }[]; help?: string; full?: boolean }
   | {
       name: string;
@@ -96,6 +111,33 @@ function FieldInput({ field, value, onChange }: { field: Field; value: any; onCh
       );
     case "images":
       return <ImagesInput value={value ?? []} onChange={onChange} max={field.max} />;
+    case "range":
+      return (
+        <div>
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={field.min}
+              max={field.max}
+              step={field.step}
+              value={value ?? field.min}
+              onChange={(e) => onChange(Number(e.target.value))}
+              className="min-w-0 flex-1 cursor-pointer accent-amber"
+              aria-label={field.label}
+            />
+            <span className="w-16 shrink-0 text-right font-mono text-sm text-amber">
+              {value}
+              {field.unit && <span className="ml-0.5 text-xs text-white/40">{field.unit}</span>}
+            </span>
+          </div>
+          {field.hint && (
+            <div className="mt-1 flex justify-between pr-[76px] text-[11px] text-white/30">
+              <span>{field.hint[0]}</span>
+              <span>{field.hint[1]}</span>
+            </div>
+          )}
+        </div>
+      );
     case "skills":
       return <SkillsInput value={value ?? []} onChange={onChange} />;
     case "socials":
@@ -206,6 +248,8 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
 function UploadInput({ value, onChange, kind }: { value: string; onChange: (v: string) => void; kind: "image" | "file" }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const toast = useToast();
 
   async function upload(file: File) {
@@ -225,30 +269,57 @@ function UploadInput({ value, onChange, kind }: { value: string; onChange: (v: s
     }
   }
 
+  async function download() {
+    setDownloading(true);
+    if ((await downloadFile(value)) === "opened") toast("That site doesn't allow direct downloads — it opened in a new tab instead", "error");
+    setDownloading(false);
+  }
+
   return (
     <div className="flex items-start gap-3">
       {kind === "image" && (
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+        <button
+          type="button"
+          onClick={() => value && setViewing(true)}
+          disabled={!value}
+          title={value ? "View full size" : undefined}
+          className="flex h-20 w-20 shrink-0 cursor-zoom-in items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition hover:border-amber/50 disabled:cursor-default disabled:hover:border-white/10"
+        >
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={value} alt="" className="h-full w-full object-contain" />
           ) : (
             <span className="text-xs text-white/30">No image</span>
           )}
-        </div>
+        </button>
       )}
-      <div className="flex-1 space-y-2">
+      <div className="min-w-0 flex-1 space-y-2">
         <input className={inputCls} value={value} placeholder="Paste a URL or upload" onChange={(e) => onChange(e.target.value)} />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button type="button" variant="ghost" onClick={() => fileRef.current?.click()} disabled={uploading}>
-            {uploading ? <Spinner /> : "Upload"}
+            {uploading ? <Spinner /> : value ? "Replace" : "Upload"}
           </Button>
           {value && (
-            <Button type="button" variant="ghost" onClick={() => onChange("")}>
-              Remove
-            </Button>
+            <>
+              {kind === "image" ? (
+                <Button type="button" variant="ghost" onClick={() => setViewing(true)} title="View full size">
+                  <HiOutlineEye className="h-4 w-4" /> View
+                </Button>
+              ) : (
+                <a href={value} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80 transition hover:bg-white/10 hover:text-white">
+                  <HiOutlineEye className="h-4 w-4" /> View
+                </a>
+              )}
+              <Button type="button" variant="ghost" onClick={download} disabled={downloading} title="Save a copy to this computer">
+                {downloading ? <Spinner /> : <HiOutlineDownload className="h-4 w-4" />} Download
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => onChange("")}>
+                Remove
+              </Button>
+            </>
           )}
         </div>
+        {viewing && <ImageViewer images={[value]} onClose={() => setViewing(false)} />}
         <input
           ref={fileRef}
           type="file"
@@ -269,6 +340,7 @@ function UploadInput({ value, onChange, kind }: { value: string; onChange: (v: s
 function ImagesInput({ value, onChange, max }: { value: string[]; onChange: (v: string[]) => void; max?: number }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
+  const [viewing, setViewing] = useState<number | null>(null);
   const toast = useToast();
 
   const room = max ? Math.max(max - value.length, 0) : Infinity;
@@ -312,8 +384,32 @@ function ImagesInput({ value, onChange, max }: { value: string[]; onChange: (v: 
         <div className="grid grid-cols-3 gap-2 @lg:grid-cols-5">
           {value.map((url, i) => (
             <div key={url + i} className="group relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" className="h-full w-full object-cover" />
+              <button type="button" onClick={() => setViewing(i)} className="h-full w-full cursor-zoom-in" title="View full size" aria-label={`View photo ${i + 1}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url} alt="" className="h-full w-full object-cover" />
+              </button>
+              <div className="absolute top-1 right-1 flex gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                <button
+                  type="button"
+                  onClick={() => setViewing(i)}
+                  aria-label="View full size"
+                  title="View full size"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/70 text-white/80 transition hover:bg-black/90 hover:text-white"
+                >
+                  <HiOutlineEye className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if ((await downloadFile(url)) === "opened") toast("That site doesn't allow direct downloads — it opened in a new tab instead", "error");
+                  }}
+                  aria-label="Download"
+                  title="Download"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/70 text-white/80 transition hover:bg-black/90 hover:text-white"
+                >
+                  <HiOutlineDownload className="h-4 w-4" />
+                </button>
+              </div>
               <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1 rounded-lg bg-black/70 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
                 <IconBtn onClick={() => move(i, -1)} label="Move left">←</IconBtn>
                 <IconBtn onClick={() => onChange(value.filter((_, k) => k !== i))} label="Remove photo" danger>
@@ -325,6 +421,7 @@ function ImagesInput({ value, onChange, max }: { value: string[]; onChange: (v: 
           ))}
         </div>
       )}
+      {viewing !== null && <ImageViewer images={value} start={viewing} onClose={() => setViewing(null)} />}
       <Button type="button" variant="ghost" onClick={() => fileRef.current?.click()} disabled={uploading > 0 || room === 0}>
         {uploading > 0 ? (
           <>

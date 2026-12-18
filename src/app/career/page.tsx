@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSettings, getSiteContent, getStory } from "@/lib/content";
+import { getPageContent } from "@/lib/content";
+import DraftPreview from "@/components/site/DraftPreview";
 import Background from "@/components/site/Background";
 import BallCursor from "@/components/site/BallCursor";
 import Navbar from "@/components/site/Navbar";
@@ -16,7 +17,7 @@ import { settingsCss } from "@/lib/settings";
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const story = await getStory();
+  const { story } = await getPageContent();
   return {
     title: story.navLabel || "My Story",
     description: story.intro.split("\n")[0].slice(0, 160),
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CareerPage() {
-  const [story, { profile }, settings] = await Promise.all([getStory(), getSiteContent(), getSettings()]);
+  const { story, profile, settings, previewing, hasDraft } = await getPageContent();
   if (!story.enabled) notFound();
 
   const links = [
@@ -45,6 +46,7 @@ export default async function CareerPage() {
           <Background animated={settings.backgroundMotion} />
           <BallCursor />
           <AosInit />
+          {previewing && <DraftPreview hasDraft={hasDraft} />}
           <Navbar brand={profile.shortName || profile.name} brandHref="/" links={links} resumeUrl={profile.resumeUrl} />
           <main className="relative z-10">
             <StoryHero story={story} profile={profile} />
